@@ -8,7 +8,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 # ==========================================
-# PATHS
+# PATH CONFIGURATION
 # ==========================================
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,32 +29,62 @@ st.set_page_config(
 
 
 # ==========================================
-# CUSTOM CSS
+# CUSTOM CSS - LIGHT & DARK THEME SUPPORT
 # ==========================================
 
 st.markdown("""
 <style>
+
 .main-title {
     font-size: 34px;
-    font-weight: 700;
-    color: #172554;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--text-color);
+    margin-bottom: 5px;
 }
+
 .subtitle {
-    color: #64748b;
+    color: var(--text-color);
+    opacity: 0.75;
     font-size: 15px;
     margin-bottom: 25px;
 }
+
 div[data-testid="stMetric"] {
-    background-color: white;
-    padding: 18px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
+    background: var(--secondary-background-color);
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid var(--secondary-background-color);
 }
+
+div[data-testid="stMetric"] label {
+    color: var(--text-color) !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+}
+
+div[data-testid="stMetricValue"] {
+    color: var(--text-color) !important;
+    font-weight: 750 !important;
+}
+
+div[data-testid="stMetricDelta"] {
+    color: var(--text-color) !important;
+}
+
+.section-title {
+    font-size: 23px;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
 .footer {
     text-align: center;
-    color: #64748b;
+    color: var(--text-color);
+    opacity: 0.7;
     padding-top: 25px;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -86,7 +116,7 @@ def load_data():
 
 
 # ==========================================
-# LOAD MODELS
+# LOAD MACHINE LEARNING MODELS
 # ==========================================
 
 @st.cache_resource
@@ -148,31 +178,36 @@ except Exception as e:
 # HEADER
 # ==========================================
 
-st.markdown(
-    '<div class="main-title">🛍️ E-Commerce Customer Intelligence</div>',
-    unsafe_allow_html=True
-)
+st.title("E-Commerce Customer Intelligence")
 
-st.markdown(
-    '<div class="subtitle">Customer Analytics | RFM Segmentation | '
-    'Machine Learning | Personalized Product Recommendations</div>',
-    unsafe_allow_html=True
+st.caption(
+    "Customer Analytics  |  RFM Segmentation  |  "
+    "Machine Learning  |  Personalized Recommendations"
 )
 
 st.divider()
 
 
 # ==========================================
-# NAVIGATION
+# SIDEBAR NAVIGATION
 # ==========================================
 
+st.sidebar.title("Navigation")
+
 page = st.sidebar.radio(
-    "Navigation",
+    "Select a section",
     [
         "Dashboard",
         "Customer Segmentation",
         "Product Recommendations"
     ]
+)
+
+st.sidebar.divider()
+
+st.sidebar.info(
+    "An end-to-end machine learning application "
+    "for e-commerce customer intelligence."
 )
 
 
@@ -182,7 +217,10 @@ page = st.sidebar.radio(
 
 if page == "Dashboard":
 
-    st.subheader("Business Overview")
+    st.markdown(
+        '<div class="section-title">Business Overview</div>',
+        unsafe_allow_html=True
+    )
 
     summary = dashboard.iloc[0]
 
@@ -251,7 +289,10 @@ if page == "Dashboard":
 
 elif page == "Customer Segmentation":
 
-    st.subheader("Customer Segmentation")
+    st.markdown(
+        '<div class="section-title">Customer Segmentation</div>',
+        unsafe_allow_html=True
+    )
 
     st.write(
         "Analyze customer purchasing behavior using "
@@ -293,7 +334,7 @@ elif page == "Customer Segmentation":
         step=1
     )
 
-    if st.button("Analyze Customer"):
+    if st.button("Analyze Customer", use_container_width=True):
 
         customer = rfm[
             pd.to_numeric(rfm["Customer ID"], errors="coerce")
@@ -323,14 +364,18 @@ elif page == "Customer Segmentation":
                 f"£{customer['Monetary']:,.2f}"
             )
 
+            st.subheader("Customer Insights")
+
             st.write(
-                f"**Customer Segment:** {customer['Customer_Segment']}"
+                f"**Customer Segment:** "
+                f"{customer['Customer_Segment']}"
             )
 
             if "Cluster_Segment" in customer.index:
 
                 st.write(
-                    f"**ML Cluster:** {customer['Cluster_Segment']}"
+                    f"**ML Cluster:** "
+                    f"{customer['Cluster_Segment']}"
                 )
 
             st.write(
@@ -348,11 +393,16 @@ elif page == "Customer Segmentation":
 
 elif page == "Product Recommendations":
 
-    st.subheader("Personalized Product Recommendations")
+    st.markdown(
+        '<div class="section-title">'
+        'Personalized Product Recommendations'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
     st.write(
         "Discover products a customer may like "
-        "using collaborative filtering."
+        "using collaborative filtering and purchase similarity."
     )
 
     customer_id = st.number_input(
@@ -362,7 +412,7 @@ elif page == "Product Recommendations":
         key="recommend_customer"
     )
 
-    if st.button("Generate Recommendations"):
+    if st.button("Generate Recommendations", use_container_width=True):
 
         if customer_id not in customer_id_to_index:
 
@@ -416,8 +466,10 @@ elif page == "Product Recommendations":
                     top_products["Recommended Quantity"] > 0
                 ]
 
-                product_lookup["StockCode"] = pd.to_numeric(
-                    product_lookup["StockCode"],
+                product_lookup_copy = product_lookup.copy()
+
+                product_lookup_copy["StockCode"] = pd.to_numeric(
+                    product_lookup_copy["StockCode"],
                     errors="coerce"
                 )
 
@@ -427,7 +479,7 @@ elif page == "Product Recommendations":
                 )
 
                 recommended_products = top_products.merge(
-                    product_lookup,
+                    product_lookup_copy,
                     on="StockCode",
                     how="left"
                 )
@@ -437,6 +489,8 @@ elif page == "Product Recommendations":
                 st.success(
                     f"Recommendations generated for Customer {customer_id}!"
                 )
+
+                st.subheader("Top Recommended Products")
 
                 st.dataframe(
                     recommended_products[
